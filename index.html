@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora EML - Um Operador Para Todas as Funções</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+      min-height: 100vh;
+      color: #e0e0e0;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: #888;
+      font-size: 0.9rem;
+    }
+
+    .formula {
+      background: rgba(0, 212, 255, 0.1);
+      border: 1px solid rgba(0, 212, 255, 0.3);
+      border-radius: 8px;
+      padding: 15px;
+      margin: 20px auto;
+      max-width: 500px;
+      text-align: center;
+    }
+
+    .formula code {
+      color: #00d4ff;
+      font-size: 1.3rem;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .panel h2 {
+      font-size: 1rem;
+      color: #00d4ff;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-group {
+      margin-bottom: 15px;
+    }
+
+    .input-group label {
+      display: block;
+      margin-bottom: 5px;
+      color: #aaa;
+      font-size: 0.85rem;
+    }
+
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 12px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 1rem;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #00d4ff;
+      box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+    }
+
+    .buttons-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    button {
+      padding: 10px;
+      background: rgba(0, 212, 255, 0.15);
+      border: 1px solid rgba(0, 212, 255, 0.3);
+      border-radius: 6px;
+      color: #00d4ff;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+
+    button:hover {
+      background: rgba(0, 212, 255, 0.3);
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button.compute-btn {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+      border: none;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: bold;
+      margin-top: 15px;
+    }
+
+    button.compute-btn:hover {
+      filter: brightness(1.2);
+    }
+
+    .result-box {
+      background: rgba(0, 0, 0, 0.4);
+      border-radius: 8px;
+      padding: 15px;
+      margin-top: 15px;
+    }
+
+    .result-value {
+      font-size: 1.5rem;
+      color: #00ff88;
+      text-align: center;
+      padding: 10px;
+    }
+
+    .result-label {
+      color: #666;
+      font-size: 0.8rem;
+      margin-bottom: 5px;
+    }
+
+    .tree-panel {
+      min-height: 300px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 300px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 8px;
+    }
+
+    .tree-empty {
+      height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #555;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 8px;
+    }
+
+    .eml-output {
+      margin-top: 15px;
+      padding: 15px;
+      background: rgba(231, 76, 60, 0.1);
+      border: 1px solid rgba(231, 76, 60, 0.3);
+      border-radius: 8px;
+    }
+
+    .eml-output code {
+      color: #e74c3c;
+      word-break: break-all;
+      font-size: 0.85rem;
+    }
+
+    .examples-section {
+      margin-top: 30px;
+    }
+
+    .examples-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 15px;
+      margin-top: 15px;
+    }
+
+    .example-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 15px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .example-card:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(0, 212, 255, 0.3);
+    }
+
+    .example-card .expression {
+      color: #00d4ff;
+      font-size: 1.1rem;
+      margin-bottom: 5px;
+    }
+
+    .example-card .eml {
+      color: #e74c3c;
+      font-size: 0.75rem;
+      word-break: break-all;
+    }
+
+    .example-card .result {
+      color: #00ff88;
+      font-size: 0.9rem;
+      margin-top: 5px;
+    }
+
+    .mode-toggle {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #888;
+    }
+
+    .mode-btn.active {
+      background: rgba(0, 212, 255, 0.2);
+      border-color: #00d4ff;
+      color: #00d4ff;
+    }
+
+    .error-msg {
+      background: rgba(231, 76, 60, 0.2);
+      border: 1px solid #e74c3c;
+      border-radius: 8px;
+      padding: 10px;
+      color: #e74c3c;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .error-msg.show {
+      display: block;
+    }
+
+    .info-box {
+      background: rgba(123, 44, 191, 0.1);
+      border: 1px solid rgba(123, 44, 191, 0.3);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 15px;
+      font-size: 0.85rem;
+      color: #aaa;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      padding: 20px;
+      color: #555;
+      font-size: 0.8rem;
+    }
+
+    footer a {
+      color: #00d4ff;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🧮 Calculadora EML</h1>
+      <p class="subtitle">Todas as funções elementares a partir de um único operador</p>
+      
+      <div class="formula">
+        <code>eml(x, y) = exp(x) − ln(y)</code>
+      </div>
+    </header>
+
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="mode-traditional" onclick="setMode('traditional')">📝 Entrada Tradicional</button>
+      <button class="mode-btn" id="mode-eml" onclick="setMode('eml')">📊 Entrada EML</button>
+    </div>
+
+    <div class="main-grid">
+      <div class="panel">
+        <h2>📥 Entrada</h2>
+        
+        <div class="info-box" id="input-help">
+          Digite uma expressão matemática tradicional (ex: sin(x), x^2, e^x)
+        </div>
+
+        <div class="input-group">
+          <label>Expressão:</label>
+          <input type="text" id="expression-input" placeholder="Ex: sin(x), x^2 + 1, exp(x)" autocomplete="off">
+        </div>
+
+        <div class="input-group">
+          <label>Valor de x (opcional):</label>
+          <input type="number" id="x-value" placeholder="1" value="1" step="any">
+        </div>
+
+        <div class="input-group">
+          <label>Valor de y (opcional para binárias):</label>
+          <input type="number" id="y-value" placeholder="2" value="2" step="any">
+        </div>
+
+        <div class="buttons-grid">
+          <button onclick="insertText('sin(')">sin</button>
+          <button onclick="insertText('cos(')">cos</button>
+          <button onclick="insertText('tan(')">tan</button>
+          <button onclick="insertText('sqrt(')">√</button>
+          <button onclick="insertText('ln(')">ln</button>
+          <button onclick="insertText('exp(')">exp</button>
+          <button onclick="insertText('abs(')">abs</button>
+          <button onclick="insertText('^')">^</button>
+          <button onclick="insertText('+')">+</button>
+          <button onclick="insertText('-')">−</button>
+          <button onclick="insertText('*')">×</button>
+          <button onclick="insertText('/')">÷</button>
+        </div>
+
+        <button class="compute-btn" onclick="compute()">⟡ Calcular</button>
+
+        <div class="error-msg" id="error-msg"></div>
+
+        <div class="result-box">
+          <div class="result-label">Resultado Numérico</div>
+          <div class="result-value" id="numeric-result">—</div>
+        </div>
+
+        <div class="eml-output" id="eml-result-box" style="display: none;">
+          <div class="result-label">Expressão EML</div>
+          <code id="eml-result">—</code>
+        </div>
+      </div>
+
+      <div class="panel tree-panel">
+        <h2>🌳 Árvore de Expressão EML</h2>
+        <canvas id="tree-canvas"></canvas>
+      </div>
+    </div>
+
+    <section class="examples-section">
+      <h2>💡 Exemplos Interativos</h2>
+      <div class="examples-grid">
+        <div class="example-card" onclick="loadExample('e^x')">
+          <div class="expression">e^x</div>
+          <div class="eml">eml(x, 1)</div>
+          <div class="result" id="ex-e^x">—</div>
+        </div>
+        <div class="example-card" onclick="loadExample('ln(x)')">
+          <div class="expression">ln(x)</div>
+          <div class="eml">eml(1, eml(eml(1,x),1))</div>
+          <div class="result" id="ex-ln">—</div>
+        </div>
+        <div class="example-card" onclick="loadExample('sin(x)')">
+          <div class="expression">sin(x)</div>
+          <div class="eml">via exp/ln complexos</div>
+          <div class="result" id="ex-sin">—</div>
+        </div>
+        <div class="example-card" onclick="loadExample('x + y')">
+          <div class="expression">x + y</div>
+          <div class="eml">eml(eml(x,1), eml(1,eml(1,eml(y,1))))</div>
+          <div class="result" id="ex-add">—</div>
+        </div>
+        <div class="example-card" onclick="loadExample('x * y')">
+          <div class="expression">x × y</div>
+          <div class="eml">eml(eml(x,1), eml(1,y)) / ...</div>
+          <div class="result" id="ex-mul">—</div>
+        </div>
+        <div class="example-card" onclick="loadExample('1/x')">
+          <div class="expression">1/x</div>
+          <div class="eml">eml(eml(1,x), 1)</div>
+          <div class="result" id="ex-inv">—</div>
+        </div>
+        <div class="example-card" onclick="loadExample('-x')">
+          <div class="expression">−x</div>
+          <div class="eml">eml(1, eml(x,1))</div>
+          <div class="result" id="ex-neg">—</div>
+        </div>
+        <div class="example-card" onclick="loadExample('e')">
+          <div class="expression">e (constante)</div>
+          <div class="eml">eml(1, 1)</div>
+          <div class="result" id="ex-e">—</div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>Baseado no artigo: <a href="https://arxiv.org/abs/2603.21852" target="_blank">All elementary functions from a single operator</a></p>
+      <p>Andrzej Odrzywołek (2026)</p>
+    </footer>
+  </div>
+
+  <script src="eml.js"></script>
+  <script src="evaluator.js"></script>
+  <script src="tree-visualizer.js"></script>
+  <script>
+    let currentMode = 'traditional';
+    let visualizer = null;
+
+    function init() {
+      visualizer = new TreeVisualizer('tree-canvas');
+      loadExample('e^x');
+      updateExamples();
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(`mode-${mode}`).classList.add('active');
+
+      const help = document.getElementById('input-help');
+      const input = document.getElementById('expression-input');
+      
+      if (mode === 'traditional') {
+        help.textContent = 'Digite uma expressão matemática tradicional (ex: sin(x), x^2, e^x)';
+        input.placeholder = 'Ex: sin(x), x^2 + 1, exp(x)';
+      } else {
+        help.textContent = 'Digite diretamente em notação EML (ex: eml(x, 1), eml(1, eml(x,1)))';
+        input.placeholder = 'Ex: eml(x, 1)';
+      }
+    }
+
+    function insertText(text) {
+      const input = document.getElementById('expression-input');
+      const start = input.selectionStart;
+      const end = input.selectionEnd;
+      const value = input.value;
+      input.value = value.substring(0, start) + text + value.substring(end);
+      input.focus();
+      input.selectionStart = input.selectionEnd = start + text.length;
+    }
+
+    function showError(msg) {
+      const errBox = document.getElementById('error-msg');
+      errBox.textContent = msg;
+      errBox.classList.add('show');
+    }
+
+    function clearError() {
+      document.getElementById('error-msg').classList.remove('show');
+    }
+
+    function compute() {
+      clearError();
+      
+      const exprInput = document.getElementById('expression-input').value.trim();
+      const xVal = parseFloat(document.getElementById('x-value').value) || 1;
+      const yVal = parseFloat(document.getElementById('y-value').value) || 2;
+
+      if (!exprInput) {
+        showError('Por favor, digite uma expressão');
+        return;
+      }
+
+      try {
+        let result, emlTree, numericResult;
+
+        if (currentMode === 'traditional') {
+          const ast = parseExpression(exprInput);
+          numericResult = evaluateAST(ast, { x: xVal, y: yVal });
+          
+          const emlNode = astToEML(ast);
+          emlTree = emlNodeToVisual(emlNode);
+        } else {
+          numericResult = evaluateDirectEML(exprInput, { x: xVal, y: yVal });
+          emlTree = parseEMLString(exprInput);
+        }
+
+        document.getElementById('numeric-result').textContent = formatNumber(numericResult);
+
+        const emlBox = document.getElementById('eml-result-box');
+        const emlResult = document.getElementById('eml-result');
+        
+        if (currentMode === 'traditional') {
+          emlBox.style.display = 'block';
+          const emlStr = nodeToString(emlNodeToVisual(emlNode));
+          emlResult.textContent = emlStr;
+        } else {
+          emlBox.style.display = 'block';
+          emlResult.textContent = exprInput;
+        }
+
+        if (visualizer && emlTree) {
+          visualizer.render(emlTree, { width: 500, height: 300 });
+        }
+
+      } catch (e) {
+        showError('Erro: ' + e.message);
+        console.error(e);
+      }
+    }
+
+    function evaluateDirectEML(expr, vars) {
+      const eml = (x, y) => Math.exp(x) - Math.log(y);
+      
+      function evalExpr(str) {
+        const match = str.match(/^eml\((.+),(.+)\)$/);
+        if (match) {
+          const left = evalExpr(match[1].trim());
+          const right = evalExpr(match[2].trim());
+          return eml(left, right);
+        }
+        
+        if (str === 'x') return vars.x || 0;
+        if (str === 'y') return vars.y || 0;
+        if (str === '1') return 1;
+        if (str === 'e') return Math.E;
+        if (str === 'pi' || str === 'π') return Math.PI;
+        
+        return parseFloat(str);
+      }
+
+      return evalExpr(expr);
+    }
+
+    function parseEMLString(expr) {
+      function parse(str) {
+        str = str.trim();
+        
+        if (str.startsWith('eml(')) {
+          const inner = str.slice(4, -1);
+          let depth = 0, commaPos = -1;
+          
+          for (let i = 0; i < inner.length; i++) {
+            if (inner[i] === '(') depth++;
+            if (inner[i] === ')' ) depth--;
+            if (inner[i] === ',' && depth === 0) {
+              commaPos = i;
+              break;
+            }
+          }
+          
+          const left = parse(inner.substring(0, commaPos));
+          const right = parse(inner.substring(commaPos + 1));
+          
+          return { type: 'call', name: 'eml', args: [left, right] };
+        }
+        
+        if (str === 'x') return { type: 'variable', name: 'x' };
+        if (str === 'y') return { type: 'variable', name: 'y' };
+        if (str === '1') return { type: 'constant', value: '1' };
+        if (str === 'e') return { type: 'constant', value: 'e' };
+        if (str === 'pi' || str === 'π') return { type: 'constant', value: 'π' };
+        
+        return { type: 'constant', value: str };
+      }
+      
+      return parse(expr);
+    }
+
+    function emlNodeToVisual(node) {
+      if (!node) return null;
+      
+      if (node.type === 'constant') {
+        return { type: 'constant', value: node.value };
+      }
+      if (node.type === 'variable') {
+        return { type: 'variable', name: node.name };
+      }
+      
+      if (node.type === 'eml') {
+        return {
+          type: 'call',
+          name: 'eml',
+          args: [emlNodeToVisual(node.left), emlNodeToVisual(node.right)]
+        };
+      }
+      
+      if (node.op === 'add') {
+        return {
+          type: 'call',
+          name: 'add',
+          args: [emlNodeToVisual(node.left), emlNodeToVisual(node.right)]
+        };
+      }
+      if (node.op === 'sub') {
+        return {
+          type: 'call',
+          name: 'sub',
+          args: [emlNodeToVisual(node.left), emlNodeToVisual(node.right)]
+        };
+      }
+      if (node.op === 'mul') {
+        return {
+          type: 'call',
+          name: 'mul',
+          args: [emlNodeToVisual(node.left), emlNodeToVisual(node.right)]
+        };
+      }
+      if (node.op === 'div') {
+        return {
+          type: 'call',
+          name: 'div',
+          args: [emlNodeToVisual(node.left), emlNodeToVisual(node.right)]
+        };
+      }
+      if (node.op === 'neg') {
+        return {
+          type: 'call',
+          name: 'neg',
+          args: [emlNodeToVisual(node.arg)]
+        };
+      }
+      
+      if (node.type === 'eml') {
+        return node;
+      }
+      
+      return {
+        type: 'call',
+        name: node.op,
+        args: node.arg ? [emlNodeToVisual(node.arg)] : []
+      };
+    }
+
+    function nodeToString(node) {
+      if (!node) return '';
+      
+      if (node.type === 'constant') return node.value;
+      if (node.type === 'variable') return node.name;
+      
+      if (node.name === 'eml') {
+        return `eml(${nodeToString(node.args[0])}, ${nodeToString(node.args[1])})`;
+      }
+      
+      if (node.args && node.args.length === 1) {
+        return `${node.name}(${nodeToString(node.args[0])})`;
+      }
+      
+      if (node.args && node.args.length === 2) {
+        return `${node.name}(${nodeToString(node.args[0])}, ${nodeToString(node.args[1])})`;
+      }
+      
+      return node.name || '?';
+    }
+
+    function formatNumber(n) {
+      if (typeof n === 'object') return `(${n.re?.toFixed(4) || 0} + ${n.im?.toFixed(4) || 0}i)`;
+      if (isNaN(n)) return 'NaN';
+      if (!isFinite(n)) return n > 0 ? '+∞' : '−∞';
+      if (Math.abs(n) < 1e-10) return '0';
+      if (Math.abs(n) > 1e6 || Math.abs(n) < 1e-4) return n.toExponential(4);
+      return n.toFixed(6);
+    }
+
+    function loadExample(name) {
+      const examples = {
+        'e^x': 'exp(x)',
+        'ln(x)': 'ln(x)',
+        'sin(x)': 'sin(x)',
+        'x + y': 'x + y',
+        'x * y': 'x * y',
+        '1/x': '1/x',
+        '-x': '-x',
+        'e': 'e'
+      };
+      
+      document.getElementById('expression-input').value = examples[name] || name;
+      compute();
+    }
+
+    function updateExamples() {
+      const xVal = 1;
+      const yVal = 2;
+
+      document.getElementById('ex-e^x').textContent = formatNumber(Math.exp(xVal));
+      document.getElementById('ex-ln').textContent = formatNumber(Math.log(xVal));
+      document.getElementById('ex-sin').textContent = formatNumber(Math.sin(xVal));
+      document.getElementById('ex-add').textContent = formatNumber(xVal + yVal);
+      document.getElementById('ex-mul').textContent = formatNumber(xVal * yVal);
+      document.getElementById('ex-inv').textContent = formatNumber(1 / xVal);
+      document.getElementById('ex-neg').textContent = formatNumber(-xVal);
+      document.getElementById('ex-e').textContent = formatNumber(Math.E);
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
